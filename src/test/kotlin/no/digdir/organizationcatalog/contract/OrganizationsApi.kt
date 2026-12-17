@@ -232,6 +232,51 @@ internal class OrganizationsApi : ApiTestContext() {
     }
 
     @Nested
+    internal inner class ContentNegotiation {
+        @Test
+        fun `xml is not acceptable`() {
+            listOf("/organizations", "/organizations/974760673").forEach {
+                Expect(apiGet(it, port, "application/xml")["status"]).to_equal(HttpStatus.NOT_ACCEPTABLE.value())
+            }
+        }
+
+        @Test
+        fun `content type matches the format of the body`() {
+            val browserAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            val expectedTypes =
+                mapOf(
+                    "*/*" to "text/turtle;charset=UTF-8",
+                    browserAccept to "text/turtle;charset=UTF-8",
+                    "application/json, text/turtle" to "text/turtle;charset=UTF-8",
+                    "text/turtle" to "text/turtle;charset=UTF-8",
+                    "application/rdf+xml" to "application/rdf+xml;charset=UTF-8",
+                    "application/rdf+json" to "application/rdf+json",
+                    "application/ld+json" to "application/ld+json",
+                    "application/json" to "application/json",
+                    "application/json, text/plain, */*" to "application/json",
+                )
+
+            expectedTypes.forEach { (accept, expected) ->
+                val connection = apiConnect("/organizations", port, accept)
+                Expect(connection.responseCode).to_equal(HttpStatus.OK.value())
+                Expect(connection.contentType).to_equal(expected)
+            }
+            (expectedTypes - browserAccept).forEach { (accept, expected) ->
+                val connection = apiConnect("/organizations/974760673", port, accept)
+                Expect(connection.contentType).to_equal(expected)
+            }
+        }
+
+        @Test
+        fun `rdf formats are utf-8 encoded`() {
+            listOf("*/*", "application/rdf+xml", "application/rdf+json", "application/ld+json").forEach { accept ->
+                val body = apiConnect("/organizations/974760673", port, accept).inputStream.readBytes().toString(Charsets.UTF_8)
+                Expect(body).to_contain("Brønnøysundregistrene")
+            }
+        }
+    }
+
+    @Nested
     internal inner class UpdateOrganization {
         @Test
         fun unauthorizedWhenNotLoggedIn() {
