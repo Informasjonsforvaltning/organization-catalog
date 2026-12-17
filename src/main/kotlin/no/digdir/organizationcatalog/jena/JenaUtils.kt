@@ -14,6 +14,7 @@ import org.apache.jena.vocabulary.ORG
 import org.apache.jena.vocabulary.RDF
 import org.apache.jena.vocabulary.ROV
 import org.apache.jena.vocabulary.SKOS
+import org.springframework.http.MediaType
 import java.io.ByteArrayOutputStream
 import java.net.URI
 
@@ -124,13 +125,20 @@ private fun Model.createResponseString(responseType: JenaType): String = ByteArr
     out.toString("UTF-8")
 }
 
+fun JenaType.mediaType(): MediaType = when (this) {
+    JenaType.TURTLE -> MediaType("text", "turtle", Charsets.UTF_8)
+    JenaType.RDF_XML -> MediaType("application", "rdf+xml", Charsets.UTF_8)
+    JenaType.RDF_JSON -> MediaType("application", "rdf+json")
+    JenaType.JSON_LD -> MediaType("application", "ld+json")
+    JenaType.NOT_JENA, JenaType.NOT_ACCEPTABLE -> MediaType.APPLICATION_JSON
+}
+
 fun acceptHeaderToJenaType(accept: String?): JenaType = when {
     accept == null -> JenaType.TURTLE
     accept.contains("text/turtle") -> JenaType.TURTLE
     accept.contains("application/rdf+xml") -> JenaType.RDF_XML
     accept.contains("application/rdf+json") -> JenaType.RDF_JSON
     accept.contains("application/ld+json") -> JenaType.JSON_LD
-    accept.contains("application/xml") -> JenaType.NOT_JENA
     accept.contains("application/json") -> JenaType.NOT_JENA
     accept.contains("*/*") -> JenaType.TURTLE
     else -> JenaType.NOT_ACCEPTABLE

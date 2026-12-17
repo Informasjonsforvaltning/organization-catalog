@@ -38,7 +38,10 @@ mvn spring-boot:run -Dspring-boot.run.profiles=develop
 
 ### API Documentation (OpenAPI)
 
-The API documentation is available at ```src/main/resources/specification```.
+The API documentation is generated from the code. Once the application is running locally, it can be accessed at
+http://localhost:8140/swagger-ui/index.html
+
+The OpenAPI document itself is served at `/v3/api-docs` (JSON) and `/v3/api-docs.yaml` (YAML).
 
 ### Running tests
 
